@@ -32,6 +32,7 @@ import numpy as np
 import xml.etree.ElementTree as XmlElementTree
 
 from open_ephys.analysis.formats.helpers import load, load_continuous
+from open_ephys.analysis.utils import alphanum_key
 
 from open_ephys.analysis.recording import (
     Continuous,
@@ -483,7 +484,7 @@ class OpenEphysRecording(Recording):
         recordings = []
 
         experiment_info = glob.glob(os.path.join(directory, "structure*.openephys"))
-        experiment_info.sort()
+        experiment_info.sort(key=alphanum_key)
 
         for experiment_index, file_name in enumerate(experiment_info):
 

@@ -134,3 +134,30 @@ def test_events(openephys_recording_with_spike_data: OpenEphysRecording):
     ]
     assert list(events.columns) == expected_columns
     assert len(events) == 128
+
+
+@pytest.mark.parametrize("n_experiments", [3, 12])
+def test_detect_recordings_preserves_experiment_order(tmp_path, n_experiments):
+    # The first experiment uses an unnumbered XML file; subsequent experiments
+    # use numeric suffixes. Distinct recording counts catch metadata mixups.
+    expected = []
+    for experiment_number in range(1, n_experiments + 1):
+        suffix = "" if experiment_number == 1 else f"_{experiment_number}"
+        filename = f"structure{suffix}.openephys"
+        n_recordings = experiment_number
+        xml = "<EXPERIMENT>" + "<RECORDING/>" * n_recordings + "</EXPERIMENT>"
+        (tmp_path / filename).write_text(xml)
+        expected.extend(
+            (experiment_number - 1, recording_index, filename)
+            for recording_index in range(n_recordings)
+        )
+
+    recordings = OpenEphysRecording.detect_recordings(str(tmp_path))
+    assert [
+        (
+            rec.experiment_index,
+            rec.recording_index,
+            os.path.basename(rec.experiment_info),
+        )
+        for rec in recordings
+    ] == expected
